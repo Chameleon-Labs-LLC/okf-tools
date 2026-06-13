@@ -33,3 +33,13 @@ test("ignores external http links", () => {
   const edges = extractLinks("[docs](https://example.com)", "a/b", {});
   assert.deepEqual(edges, []);
 });
+
+test("strips anchor fragments from wikilinks", () => {
+  const edges = extractLinks("see [[a#b]]", "datasets/sales", {});
+  assert.deepEqual(edges.map((e) => e.to), ["a"]);
+});
+
+test("strips anchor fragments from markdown links", () => {
+  const edges = extractLinks("see [x](/page.md#sec)", "datasets/sales", {});
+  assert.deepEqual(edges.map((e) => e.to), ["page"]);
+});

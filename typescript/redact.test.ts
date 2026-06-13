@@ -33,3 +33,13 @@ test("returns line numbers and does not echo the secret value", () => {
 test("clean text yields no hits", () => {
   assert.deepEqual(findSecrets("just ordinary runbook prose about deploys"), []);
 });
+
+test("does not flag placeholder/example values in secret assignments", () => {
+  assert.deepEqual(findSecrets('password = "<PASTE-SECRET>"'), []);
+  assert.deepEqual(findSecrets('api_key = "your-key-here"'), []);
+});
+
+test("still flags a real-looking secret assignment", () => {
+  const hits = findSecrets('api_key = "sk-abcdef0123456789abcdef0123456789"');
+  assert.ok(hits.some((h) => h.kind === "generic-secret-assignment"));
+});

@@ -3,6 +3,8 @@ export interface Edge { from: string; to: string; rel: string; }
 
 export function toConceptId(target: string): string {
   let t = target.trim();
+  // Drop any anchor fragment (#section) — it is not part of the concept id.
+  t = t.split("#")[0];
   if (t.startsWith("/")) t = t.slice(1);
   return t.replace(/\.md$/i, "");
 }

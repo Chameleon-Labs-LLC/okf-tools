@@ -23,16 +23,39 @@ function scalar(raw: string): unknown {
   return stripQuotes(t);
 }
 
+// Splits a flow-list body on commas, ignoring commas inside single/double quotes.
+function splitFlow(inner: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let quote: string | null = null;
+  for (const ch of inner) {
+    if (quote) {
+      cur += ch;
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      cur += ch;
+      quote = ch;
+    } else if (ch === ",") {
+      out.push(cur);
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
 function inlineList(raw: string): unknown[] {
   const inner = raw.trim().slice(1, -1).trim();
   if (inner === "") return [];
-  return inner.split(",").map((x) => scalar(x));
+  return splitFlow(inner).map((x) => scalar(x));
 }
 
 // Parses the constrained YAML subset documented in the plan.
 export function parseDocument(raw: string): ParsedDoc {
   const errors: string[] = [];
-  const text = raw.replace(/^﻿/, "");
+  const text = raw.replace(/^﻿/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   if (!text.startsWith("---")) {
     return { ok: false, frontmatter: {}, body: text, errors: ["no frontmatter block"] };
   }

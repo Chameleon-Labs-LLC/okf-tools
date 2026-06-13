@@ -16,6 +16,10 @@ function eachDir(root: string, fn: (d: string) => void) {
 
 export async function run(argv: string[]): Promise<number> {
   const [cmd, target] = argv;
+  if (!cmd || !target) {
+    console.error("usage: okf <validate|index|lint|viz> <bundle-path>");
+    return 2;
+  }
   if (cmd === "validate") {
     const r = validateBundle(target);
     for (const w of r.warnings) console.warn("WARN " + w);

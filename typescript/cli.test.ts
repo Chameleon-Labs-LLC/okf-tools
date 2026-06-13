@@ -25,3 +25,7 @@ test("validate returns code 1 when a doc is missing type", async () => {
 test("unknown subcommand returns code 2", async () => {
   assert.equal(await run(["frobnicate"]), 2);
 });
+
+test("missing target returns code 2 without throwing", async () => {
+  assert.equal(await run(["validate"]), 2);
+});
