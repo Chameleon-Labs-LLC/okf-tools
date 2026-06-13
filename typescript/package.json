@@ -1,0 +1,26 @@
+{
+  "name": "@chameleonlabs/okf-tools",
+  "version": "0.1.0",
+  "description": "Validate, index, redaction-lint, and visualize Open Knowledge Format (OKF) bundles against the ChameleonLabs profile.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "okf": "./cli.ts" },
+  "exports": {
+    ".": "./validate.ts",
+    "./frontmatter": "./frontmatter.ts",
+    "./profile": "./profile.ts",
+    "./links": "./links.ts",
+    "./redact": "./redact.ts",
+    "./index-gen": "./index-gen.ts",
+    "./log": "./log.ts",
+    "./viz": "./viz.ts"
+  },
+  "scripts": {
+    "test": "node --test *.test.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Chameleon-Labs-LLC/okf-tools"
+  },
+  "engines": { "node": ">=22.6" }
+}
