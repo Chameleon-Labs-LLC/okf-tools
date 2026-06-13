@@ -1,7 +1,7 @@
 // typescript/viz.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { buildGraph, generateViz } from "./viz.ts";
@@ -26,4 +26,16 @@ test("generateViz writes a self-contained single HTML file embedding the graph J
   assert.match(html, /cytoscape/i);
   assert.match(html, /"id":\s*"a"/); // embedded JSON blob present
   rmSync(dir, { recursive: true, force: true });
+});
+
+test("escapes HTML metacharacters in the bundle name used in <title>", () => {
+  const parent = mkdtempSync(join(tmpdir(), "okf-viz-"));
+  const bundleDir = join(parent, "a<script>x");
+  mkdirSync(bundleDir);
+  writeFileSync(join(bundleDir, "a.md"), "---\ntype: Runbook\ntitle: A\n---\nbody");
+  const out = generateViz(bundleDir);
+  const html = readFileSync(out, "utf8");
+  // The raw <script> must NOT appear in the title; it must be escaped.
+  assert.match(html, /<title>a&lt;script&gt;x — OKF Viewer<\/title>/);
+  rmSync(parent, { recursive: true, force: true });
 });

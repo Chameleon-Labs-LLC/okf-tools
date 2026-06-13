@@ -1,13 +1,15 @@
 // typescript/validate.ts
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
-import { parseDocument } from "./frontmatter.ts";
+import { readFileSync } from "node:fs";
+import { relative, sep } from "node:path";
+import { parseDocument, type ParsedDoc } from "./frontmatter.ts";
 import { normalizeVisibility, type Visibility, RESERVED_FILENAMES, PER_AGENT_LOG_RE } from "./profile.ts";
 import { findSecrets } from "./redact.ts";
 import { extractLinks, toConceptId } from "./links.ts";
+import { walkMarkdown } from "./walk.ts";
 
 export interface DocResult {
   ok: boolean; conceptId: string; visibility: Visibility; errors: string[]; warnings: string[];
+  parsed: ParsedDoc;
 }
 export interface BundleResult {
   ok: boolean; docs: DocResult[]; errors: string[]; warnings: string[];
@@ -31,20 +33,11 @@ export function validateDocument(raw: string, relPath: string): DocResult {
       warnings.push(`${relPath}:${s.line}: possible secret (${s.kind}) — set visibility: secret-redacted after redacting`);
     }
   }
-  return { ok: errors.length === 0, conceptId, visibility, errors, warnings };
-}
-
-function walk(root: string, dir = root, acc: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) walk(root, full, acc);
-    else if (name.endsWith(".md")) acc.push(full);
-  }
-  return acc;
+  return { ok: errors.length === 0, conceptId, visibility, errors, warnings, parsed };
 }
 
 export function validateBundle(root: string): BundleResult {
-  const files = walk(root);
+  const files = walkMarkdown(root);
   const docs: DocResult[] = [];
   const ids = new Set<string>();
   const errors: string[] = [];
@@ -61,8 +54,7 @@ export function validateBundle(root: string): BundleResult {
     ids.add(r.conceptId);
     errors.push(...r.errors);
     warnings.push(...r.warnings);
-    const parsed = parseDocument(raw);
-    for (const e of extractLinks(parsed.body, r.conceptId, parsed.frontmatter)) edges.push(e);
+    for (const e of extractLinks(r.parsed.body, r.conceptId, r.parsed.frontmatter)) edges.push(e);
   }
   for (const e of edges) {
     if (!ids.has(e.to)) warnings.push(`broken link: ${e.from} -> ${e.to}`);

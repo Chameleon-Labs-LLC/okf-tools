@@ -1,9 +1,10 @@
 // typescript/viz.ts — self-contained HTML graph viewer
-import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parseDocument } from "./frontmatter.ts";
 import { normalizeVisibility, RESERVED_FILENAMES, PER_AGENT_LOG_RE } from "./profile.ts";
 import { extractLinks, toConceptId } from "./links.ts";
+import { walkMarkdown } from "./walk.ts";
 
 export interface GraphNode {
   id: string;
@@ -37,21 +38,21 @@ const TYPE_PALETTE: Record<string, string> = {
 };
 const DEFAULT_COLOR = "#94a3b8";
 
-function walkMd(root: string, dir = root, acc: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) walkMd(root, full, acc);
-    else if (name.endsWith(".md")) acc.push(full);
-  }
-  return acc;
-}
-
 function nodeColor(type: string): string {
   return TYPE_PALETTE[type] ?? DEFAULT_COLOR;
 }
 
 function escapeJson(s: string): string {
   return JSON.stringify(s);
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function buildHtml(graph: Graph, bundleName: string): string {
@@ -99,7 +100,7 @@ function buildHtml(graph: Graph, bundleName: string): string {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${bundleName} — OKF Viewer</title>
+<title>${escapeHtml(bundleName)} — OKF Viewer</title>
 <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
 <style>
@@ -455,7 +456,7 @@ const DATA = ${dataJson};
 }
 
 export function buildGraph(root: string): Graph {
-  const files = walkMd(root);
+  const files = walkMarkdown(root);
   const nodes: GraphNode[] = [];
   const allEdges: GraphEdge[] = [];
   const ids = new Set<string>();

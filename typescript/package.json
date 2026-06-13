@@ -18,6 +18,9 @@
   "scripts": {
     "test": "node --test *.test.ts"
   },
+  "devDependencies": {
+    "@types/node": "^22.0.0"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Chameleon-Labs-LLC/okf-tools"
